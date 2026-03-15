@@ -50,6 +50,7 @@ public:
   bool combineLdImm(MachineBasicBlock &MBB) const;
   bool tailJMP(MachineBasicBlock &MBB) const;
   bool eliminateRedundantCompares(MachineFunction &MF) const;
+  bool foldConstantCarryBranch(MachineBasicBlock &MBB) const;
 };
 
 bool MOSLateOptimization::runOnMachineFunction(MachineFunction &MF) {
@@ -58,6 +59,7 @@ bool MOSLateOptimization::runOnMachineFunction(MachineFunction &MF) {
     Changed |= lowerCmpZeros(MBB);
     Changed |= combineLdImm(MBB);
     Changed |= tailJMP(MBB);
+    Changed |= foldConstantCarryBranch(MBB);
   }
   // Run after per-block passes since this crosses block boundaries.
   Changed |= eliminateRedundantCompares(MF);
@@ -397,6 +399,105 @@ bool MOSLateOptimization::combineLdImm(MachineBasicBlock &MBB) const {
     Load->Val = Val;
   }
   return Changed;
+}
+
+// Folds branches on the carry flag after CMPImm #0. Since any unsigned byte
+// value >= 0, CMPImm $reg, 0 always sets C=1. This makes:
+//   - BCC (branch if C=0) dead code — never taken
+//   - BCS (branch if C=1) always taken — equivalent to JMP
+// This pattern arises from mechanical multi-byte unsigned comparison lowering,
+// where the high-byte check against 0 is always trivially true.
+bool MOSLateOptimization::foldConstantCarryBranch(
+    MachineBasicBlock &MBB) const {
+  const auto *TRI = MBB.getParent()->getSubtarget().getRegisterInfo();
+  const auto *TII = MBB.getParent()->getSubtarget().getInstrInfo();
+  bool Changed = false;
+
+  // Find the last non-terminator instruction that modifies C.
+  // If it's CMPImm #0, then C=1 at all terminators.
+  MachineInstr *CmpInstr = nullptr;
+  for (auto It = MBB.getFirstTerminator(); It != MBB.begin();) {
+    --It;
+    MachineInstr &J = *It;
+    if (J.isDebugInstr())
+      continue;
+    if (J.modifiesRegister(MOS::C, TRI)) {
+      if (J.getOpcode() == MOS::CMPImm && J.getOperand(2).isImm() &&
+          J.getOperand(2).getImm() == 0)
+        CmpInstr = &J;
+      break;
+    }
+    // Non-debug instruction that doesn't modify C — keep scanning.
+  }
+
+  if (!CmpInstr)
+    return false;
+
+  // Process terminators that branch on C.
+  for (MachineInstr &Term : make_early_inc_range(MBB.terminators())) {
+    if (Term.getOpcode() != MOS::BR)
+      continue;
+    if (Term.getOperand(1).getReg() != MOS::C)
+      continue;
+
+    int64_t BrCond = Term.getOperand(2).getImm();
+    MachineBasicBlock *BrTarget = Term.getOperand(0).getMBB();
+
+    if (BrCond == 0) {
+      // BCC: branch if C==0. C is always 1, so never taken — remove.
+      LLVM_DEBUG(dbgs() << "Folding dead BCC after CMPImm #0: " << Term);
+      MBB.removeSuccessor(BrTarget);
+      Term.eraseFromParent();
+      Changed = true;
+    } else {
+      // BCS: branch if C==1. C is always 1, so always taken.
+      // Remove all terminators after this one (unreachable), then convert
+      // this BR to an unconditional JMP.
+      LLVM_DEBUG(dbgs() << "Folding always-taken BCS after CMPImm #0: " << Term);
+      while (&MBB.back() != &Term) {
+        MachineInstr &Last = MBB.back();
+        if (MachineBasicBlock *Target = Last.getOperand(0).getMBB())
+          MBB.removeSuccessor(Target);
+        Last.eraseFromParent();
+      }
+      // Replace BR with JMP to the same target.
+      BuildMI(MBB, Term, Term.getDebugLoc(), TII->get(MOS::JMP))
+          .addMBB(BrTarget);
+      Term.eraseFromParent();
+      // Remove any successors that are now unreachable (e.g. fallthrough).
+      for (MachineBasicBlock *Succ :
+           llvm::make_early_inc_range(MBB.successors())) {
+        if (Succ != BrTarget)
+          MBB.removeSuccessor(Succ);
+      }
+      Changed = true;
+      break; // No more terminators to process.
+    }
+  }
+
+  if (!Changed)
+    return false;
+
+  // Check if C is still used by any remaining terminator.
+  bool CStillUsed = false;
+  for (MachineInstr &Term : MBB.terminators()) {
+    if (Term.readsRegister(MOS::C, TRI)) {
+      CStillUsed = true;
+      break;
+    }
+  }
+  if (!CStillUsed) {
+    for (MachineBasicBlock *Succ : MBB.successors()) {
+      if (Succ->isLiveIn(MOS::C)) {
+        CStillUsed = true;
+        break;
+      }
+    }
+  }
+  if (!CStillUsed)
+    CmpInstr->getOperand(0).setIsDead(true);
+
+  return true;
 }
 
 // Eliminates redundant compare instructions at the start of
