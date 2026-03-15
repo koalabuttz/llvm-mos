@@ -534,3 +534,213 @@ body: |
     $y = LDImm 1
     RTS implicit $a
 ...
+---
+name: fold_carry_bcc_dead
+body: |
+  ; CHECK-LABEL: name: fold_carry_bcc_dead
+  ; CHECK: bb.0:
+  ; CHECK-NEXT:   successors: %bb.2(0x40000000)
+  ; CHECK-NEXT:   liveins: $x
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   dead $c = CMPImm $x, 0
+  ; CHECK-NEXT:   JMP %bb.2
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.1:
+  ; CHECK-NEXT:   RTS
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.2:
+  ; CHECK-NEXT:   RTS
+  bb.0:
+    successors: %bb.1, %bb.2
+    liveins: $x
+    $c = CMPImm $x, 0
+    BR %bb.1, $c, 0
+    JMP %bb.2
+  bb.1:
+    RTS
+  bb.2:
+    RTS
+...
+---
+name: fold_carry_bcs_always
+body: |
+  ; CHECK-LABEL: name: fold_carry_bcs_always
+  ; CHECK: bb.0:
+  ; CHECK-NEXT:   successors: %bb.1(0x40000000)
+  ; CHECK-NEXT:   liveins: $x
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   dead $c = CMPImm $x, 0
+  ; CHECK-NEXT:   JMP %bb.1
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.1:
+  ; CHECK-NEXT:   RTS
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.2:
+  ; CHECK-NEXT:   RTS
+  bb.0:
+    successors: %bb.1, %bb.2
+    liveins: $x
+    $c = CMPImm $x, 0
+    BR %bb.1, $c, 1
+    JMP %bb.2
+  bb.1:
+    RTS
+  bb.2:
+    RTS
+...
+---
+name: fold_carry_no_fold_nonzero
+body: |
+  ; CHECK-LABEL: name: fold_carry_no_fold_nonzero
+  ; CHECK: bb.0:
+  ; CHECK-NEXT:   successors: %bb.1(0x40000000), %bb.2(0x40000000)
+  ; CHECK-NEXT:   liveins: $x
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   $c = CMPImm $x, 5
+  ; CHECK-NEXT:   BR %bb.1, $c, 0
+  ; CHECK-NEXT:   JMP %bb.2
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.1:
+  ; CHECK-NEXT:   RTS
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.2:
+  ; CHECK-NEXT:   RTS
+  bb.0:
+    successors: %bb.1, %bb.2
+    liveins: $x
+    $c = CMPImm $x, 5
+    BR %bb.1, $c, 0
+    JMP %bb.2
+  bb.1:
+    RTS
+  bb.2:
+    RTS
+...
+---
+name: fold_carry_bcc_with_store
+body: |
+  ; CHECK-LABEL: name: fold_carry_bcc_with_store
+  ; CHECK: bb.0:
+  ; CHECK-NEXT:   successors: %bb.2(0x40000000)
+  ; CHECK-NEXT:   liveins: $x, $y
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   $rc7 = STImag8 $y
+  ; CHECK-NEXT:   dead $c = CMPImm $y, 0
+  ; CHECK-NEXT:   JMP %bb.2
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.1:
+  ; CHECK-NEXT:   RTS
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.2:
+  ; CHECK-NEXT:   RTS
+  bb.0:
+    successors: %bb.1, %bb.2
+    liveins: $x, $y
+    $rc7 = STImag8 $y
+    $c = CMPImm $y, 0
+    BR %bb.2, $c, 1
+  bb.1:
+    RTS
+  bb.2:
+    RTS
+...
+---
+name: redundant_cmp_single_pred
+body: |
+  ; CHECK-LABEL: name: redundant_cmp_single_pred
+  ; CHECK: bb.0:
+  ; CHECK-NEXT:   successors: %bb.1(0x80000000)
+  ; CHECK-NEXT:   liveins: $x
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   $c = CMPImm $x, 3
+  ; CHECK-NEXT:   JMP %bb.1
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.1:
+  ; CHECK-NEXT:   successors: %bb.2(0x80000000)
+  ; CHECK-NEXT:   liveins: $c, $nz
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   BR %bb.2, $c, 1
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.2:
+  ; CHECK-NEXT:   RTS
+  bb.0:
+    successors: %bb.1
+    liveins: $x
+    $c = CMPImm $x, 3
+    JMP %bb.1
+  bb.1:
+    $c = CMPImm $x, 3
+    BR %bb.2, $c, 1
+  bb.2:
+    RTS
+...
+---
+name: redundant_cmp_different_imm
+body: |
+  ; CHECK-LABEL: name: redundant_cmp_different_imm
+  ; CHECK: bb.0:
+  ; CHECK-NEXT:   successors: %bb.1(0x80000000)
+  ; CHECK-NEXT:   liveins: $x
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   $c = CMPImm $x, 3
+  ; CHECK-NEXT:   JMP %bb.1
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.1:
+  ; CHECK-NEXT:   successors: %bb.2(0x80000000)
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   $c = CMPImm $x, 5
+  ; CHECK-NEXT:   BR %bb.2, $c, 1
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.2:
+  ; CHECK-NEXT:   RTS
+  bb.0:
+    successors: %bb.1
+    liveins: $x
+    $c = CMPImm $x, 3
+    JMP %bb.1
+  bb.1:
+    $c = CMPImm $x, 5
+    BR %bb.2, $c, 1
+  bb.2:
+    RTS
+...
+---
+name: redundant_cmp_multi_pred
+body: |
+  ; CHECK-LABEL: name: redundant_cmp_multi_pred
+  ; CHECK: bb.0:
+  ; CHECK-NEXT:   successors: %bb.2(0x80000000)
+  ; CHECK-NEXT:   liveins: $x
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   $c = CMPImm $x, 3
+  ; CHECK-NEXT:   JMP %bb.2
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.1:
+  ; CHECK-NEXT:   successors: %bb.2(0x80000000)
+  ; CHECK-NEXT:   liveins: $x
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   JMP %bb.2
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.2:
+  ; CHECK-NEXT:   successors: %bb.3(0x80000000)
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   $c = CMPImm $x, 3
+  ; CHECK-NEXT:   BR %bb.3, $c, 1
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.3:
+  ; CHECK-NEXT:   RTS
+  bb.0:
+    successors: %bb.2
+    liveins: $x
+    $c = CMPImm $x, 3
+    JMP %bb.2
+  bb.1:
+    successors: %bb.2
+    liveins: $x
+    JMP %bb.2
+  bb.2:
+    $c = CMPImm $x, 3
+    BR %bb.3, $c, 1
+  bb.3:
+    RTS
+...
