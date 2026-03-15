@@ -49,6 +49,7 @@ public:
   void lowerCmpZero(MachineInstr &MI) const;
   bool combineLdImm(MachineBasicBlock &MBB) const;
   bool tailJMP(MachineBasicBlock &MBB) const;
+  bool eliminateRedundantCompares(MachineFunction &MF) const;
 };
 
 bool MOSLateOptimization::runOnMachineFunction(MachineFunction &MF) {
@@ -58,6 +59,8 @@ bool MOSLateOptimization::runOnMachineFunction(MachineFunction &MF) {
     Changed |= combineLdImm(MBB);
     Changed |= tailJMP(MBB);
   }
+  // Run after per-block passes since this crosses block boundaries.
+  Changed |= eliminateRedundantCompares(MF);
   return Changed;
 }
 
@@ -393,6 +396,99 @@ bool MOSLateOptimization::combineLdImm(MachineBasicBlock &MBB) const {
     Load->MI = &MI;
     Load->Val = Val;
   }
+  return Changed;
+}
+
+// Eliminates redundant compare instructions at the start of
+// single-predecessor blocks. On 6502, conditional branches do not modify
+// flags, so when a branch transfers control to a successor block, the flags
+// are preserved from the compare that set them. If the successor starts with
+// the same compare, it can be removed.
+bool MOSLateOptimization::eliminateRedundantCompares(
+    MachineFunction &MF) const {
+  const auto *TRI = MF.getSubtarget().getRegisterInfo();
+  bool Changed = false;
+
+  for (MachineBasicBlock &MBB : MF) {
+    // Only optimize blocks with exactly one predecessor.
+    if (MBB.pred_size() != 1)
+      continue;
+
+    MachineBasicBlock *Pred = *MBB.pred_begin();
+
+    // Find the first non-debug instruction in MBB.
+    auto It = MBB.getFirstNonDebugInstr();
+    if (It == MBB.end())
+      continue;
+
+    MachineInstr &CurCmp = *It;
+
+    // Only handle CMPImm (CMP/CPX/CPY with immediate) for now.
+    if (CurCmp.getOpcode() != MOS::CMPImm)
+      continue;
+
+    // CMPImm operands: 0=C(def), 1=GPR(use), 2=imm(use).
+    Register CmpReg = CurCmp.getOperand(1).getReg();
+    if (!CurCmp.getOperand(2).isImm())
+      continue;
+    int64_t CmpImm = CurCmp.getOperand(2).getImm();
+
+    // Search backward in predecessor for a matching CMPImm.
+    // Skip branches — they don't modify flags or registers on 6502.
+    MachineInstr *PredCmp = nullptr;
+    for (auto &J : mbb_reverse(*Pred)) {
+      if (J.isBranch())
+        continue;
+
+      if (J.getOpcode() == MOS::CMPImm &&
+          J.getOperand(1).getReg() == CmpReg &&
+          J.getOperand(2).isImm() &&
+          J.getOperand(2).getImm() == CmpImm) {
+        PredCmp = &J;
+        break;
+      }
+
+      // Stop if flags or the compared register are clobbered.
+      if (J.modifiesRegister(MOS::NZ, TRI) ||
+          J.modifiesRegister(MOS::C, TRI) ||
+          J.modifiesRegister(CmpReg, TRI))
+        break;
+    }
+
+    if (!PredCmp)
+      continue;
+
+    LLVM_DEBUG(dbgs() << "Eliminating redundant compare: " << CurCmp);
+
+    // Make the predecessor's C output live if the current CMPImm's C was used.
+    if (!CurCmp.getOperand(0).isDead())
+      PredCmp->getOperand(0).setIsDead(false);
+
+    // Ensure NZ is defined by the predecessor's CMPImm.
+    if (!PredCmp->definesRegister(MOS::NZ, TRI) &&
+        CurCmp.definesRegister(MOS::NZ, TRI))
+      PredCmp->addOperand(MachineOperand::CreateReg(MOS::NZ, /*isDef=*/true,
+                                                     /*isImp=*/true));
+
+    // Remove kill flags on flag registers in predecessor's terminators
+    // so the flags stay live across the branch.
+    for (MachineInstr &Term : Pred->terminators()) {
+      Term.clearRegisterKills(MOS::C, TRI);
+      Term.clearRegisterKills(MOS::NZ, TRI);
+      Term.clearRegisterKills(MOS::N, TRI);
+      Term.clearRegisterKills(MOS::Z, TRI);
+    }
+
+    // Add flag registers as live-ins to this block.
+    if (!MBB.isLiveIn(MOS::C))
+      MBB.addLiveIn(MOS::C);
+    if (!MBB.isLiveIn(MOS::NZ))
+      MBB.addLiveIn(MOS::NZ);
+
+    CurCmp.eraseFromParent();
+    Changed = true;
+  }
+
   return Changed;
 }
 
