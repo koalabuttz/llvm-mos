@@ -220,6 +220,7 @@ public:
   void addPrePEI() override;
   void addPreSched2() override;
   void addPreEmitPass() override;
+  void addPreEmitPass2() override;
 
   std::unique_ptr<CSEConfigBase> getCSEConfig() const override;
 };
@@ -326,6 +327,14 @@ void MOSPassConfig::addPreSched2() {
 }
 
 void MOSPassConfig::addPreEmitPass() { addPass(&BranchRelaxationPassID); }
+
+void MOSPassConfig::addPreEmitPass2() {
+  // Re-run late optimizations after the MachineOutliner (which runs between
+  // addPreEmitPass and addPreEmitPass2). The outliner creates new JSR call
+  // sites; when one immediately precedes an RTS, tailJMP converts it to a
+  // JMP, saving 1 byte per instance.
+  addPass(createMOSLateOptimizationPass());
+}
 
 namespace {
 
