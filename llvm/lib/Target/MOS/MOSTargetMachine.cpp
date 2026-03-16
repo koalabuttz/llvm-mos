@@ -355,10 +355,16 @@ void MOSPassConfig::addBlockPlacement() {
 void MOSPassConfig::addPreEmitPass() { addPass(&BranchRelaxationPassID); }
 
 void MOSPassConfig::addPreEmitPass2() {
-  // Run branch contraction after the MachineOutliner (which runs between
-  // addPreEmitPass and addPreEmitPass2). The outliner shrinks functions by
-  // extracting common sequences, which can bring previously out-of-range
-  // JMP targets within conditional branch range.
+  // Re-run late optimizations after the MachineOutliner (which runs between
+  // addPreEmitPass and addPreEmitPass2). The outliner creates new JSR call
+  // sites; when one immediately precedes an RTS, tailJMP converts it to a
+  // JMP, saving 1 byte per instance.
+  addPass(createMOSLateOptimizationPass());
+
+  // Run branch contraction after the MachineOutliner. The outliner shrinks
+  // functions by extracting common sequences, which can bring previously
+  // out-of-range JMP targets within conditional branch range. Running after
+  // the second late-opt pass also benefits from tail-call shrinkage.
   addPass(createMOSBranchContractionPass());
 }
 
