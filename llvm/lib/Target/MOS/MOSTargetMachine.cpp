@@ -98,6 +98,9 @@ MOSTargetMachine::MOSTargetMachine(const Target &T, const Triple &TT,
 
   initAsmInfo();
 
+  setMachineOutliner(true);
+  setSupportsDefaultOutlining(true);
+
   setGlobalISel(true);
   // Prevents fallback to SelectionDAG by allowing direct aborts.
   setGlobalISelAbort(GlobalISelAbortMode::Enable);
