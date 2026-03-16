@@ -83,8 +83,11 @@ class MOSAddSubRC<RegisterClass rc> : MOSAddSub {
 }
 
 let isAdd = true in {
-  def ADCImm : MOSAddSubOp<imm8>, PseudoInstExpansion<(ADC_Immediate imm8:$r)>;
+  def ADCImm : MOSAddSubOp<imm8>, PseudoInstExpansion<(ADC_Immediate imm8:$r)> {
+    let Size = 2;
+  }
   def ADCImag8 : MOSAddSubRC<Imag8>, PseudoInstExpansion<(ADC_ZeroPage addr8:$r)> {
+    let Size = 2;
     // Don't give the carries a tied constraint, since having two tied operands
     // inhibits commutation of $l and $r.
     let Constraints = "$dst = $l";
@@ -93,43 +96,59 @@ let isAdd = true in {
   let mayLoad = true in {
     def ADCZpIdx : MOSAddSub {
       dag InOperandList = (ins Ac:$l, addr8:$addr, Xc:$idx, Cc:$carryin);
+      let Size = 2;
     }
     def ADCAbs :
-      MOSAddSubOp<addr16>, PseudoInstExpansion<(ADC_ZeroPage addr8:$r)>;
+      MOSAddSubOp<addr16>, PseudoInstExpansion<(ADC_ZeroPage addr8:$r)> {
+      let Size = 3;
+    }
     def ADCAbsIdx : MOSAddSub {
       dag InOperandList = (ins Ac:$l, addr16:$addr, XY:$idx, Cc:$carryin);
+      let Size = 3;
     }
     def ADCIndir :
         MOSAddSub, PseudoInstExpansion<(ADC_Indirect addr8:$addr)> {
       let Predicates = [Has65C02];
       dag InOperandList = (ins Ac:$l, Imag16:$addr, Cc:$carryin);
+      let Size = 2;
     }
     def ADCIndirIdx :
         MOSAddSub, PseudoInstExpansion<(ADC_IndirectIndexed addr8:$addr)> {
       dag InOperandList = (ins Ac:$l, Imag16:$addr, Yc:$idx, Cc:$carryin);
+      let Size = 2;
     }
   }
 }
 
-def SBCImm : MOSAddSubOp<imm8>, PseudoInstExpansion<(SBC_Immediate imm8:$r)>;
-def SBCImag8 : MOSAddSubRC<Imag8>, PseudoInstExpansion<(SBC_ZeroPage addr8:$r)>;
+def SBCImm : MOSAddSubOp<imm8>, PseudoInstExpansion<(SBC_Immediate imm8:$r)> {
+  let Size = 2;
+}
+def SBCImag8 : MOSAddSubRC<Imag8>, PseudoInstExpansion<(SBC_ZeroPage addr8:$r)> {
+  let Size = 2;
+}
 let mayLoad = true in {
   def SBCZpIdx : MOSAddSub {
     dag InOperandList = (ins Ac:$l, addr8:$addr, Xc:$idx, Cc:$carryin);
+    let Size = 2;
   }
   def SBCAbs :
-      MOSAddSubOp<addr16>, PseudoInstExpansion<(SBC_ZeroPage addr8:$r)>;
+      MOSAddSubOp<addr16>, PseudoInstExpansion<(SBC_ZeroPage addr8:$r)> {
+    let Size = 3;
+  }
   def SBCAbsIdx : MOSAddSub {
     dag InOperandList = (ins Ac:$l, addr16:$addr, XY:$idx, Cc:$carryin);
+    let Size = 3;
   }
   def SBCIndir :
       MOSAddSub, PseudoInstExpansion<(SBC_Indirect addr8:$addr)> {
     let Predicates = [Has65C02];
     dag InOperandList = (ins Ac:$l, Imag16:$addr, Cc:$carryin);
+    let Size = 2;
   }
   def SBCIndirIdx :
       MOSAddSub, PseudoInstExpansion<(SBC_IndirectIndexed addr8:$addr)> {
     dag InOperandList = (ins Ac:$l, Imag16:$addr, Yc:$idx, Cc:$carryin);
+    let Size = 2;
   }
 }
 
@@ -150,6 +169,7 @@ multiclass MOSBitwiseInstr<SDNode node> {
     let InOperandList = (ins Ac:$l, imm8:$r);
 
     let Pattern = [(set Ac:$dst, (node Ac:$l, imm:$r))];
+    let Size = 2;
   }
 
   def Imag8 :
@@ -160,21 +180,25 @@ multiclass MOSBitwiseInstr<SDNode node> {
     let Pattern = [(set Ac:$dst, (node Ac:$l, Imag8:$r))];
 
     let isCommutable = true;
+    let Size = 2;
   }
 
   let mayLoad = true in {
     def ZpIdx : MOSBitwiseBase {
       let InOperandList = (ins Ac:$l, addr8:$addr, Xc:$idx);
+      let Size = 2;
     }
 
     def Abs :
         MOSBitwiseBase,
         PseudoInstExpansion<(!cast<Instruction>(NAME#"_ZeroPage") addr8:$r)> {
       let InOperandList = (ins Ac:$l, addr16:$r);
+      let Size = 3;
     }
 
     def AbsIdx : MOSBitwiseBase {
       let InOperandList = (ins Ac:$l, addr16:$addr, XY:$idx);
+      let Size = 3;
     }
 
     def Indir :
@@ -182,6 +206,7 @@ multiclass MOSBitwiseInstr<SDNode node> {
        PseudoInstExpansion<
            (!cast<Instruction>(NAME#"_Indirect") addr8:$addr)> {
       let InOperandList = (ins Ac:$l, Imag16:$addr);
+      let Size = 2;
     }
 
     def IndirIdx :
@@ -189,6 +214,7 @@ multiclass MOSBitwiseInstr<SDNode node> {
        PseudoInstExpansion<
            (!cast<Instruction>(NAME#"_IndirectIndexed") addr8:$addr)> {
       let InOperandList = (ins Ac:$l, Imag16:$addr, Yc:$idx);
+      let Size = 2;
     }
   }
 }
@@ -208,10 +234,12 @@ class MOSShiftRotate : MOSLogicalInstr {
 class MOSShift : MOSShiftRotate {
   dag InOperandList = (ins AImag8:$src);
   let Constraints = "$dst = $src";
+  let Size = 1;
 }
 class MOSRotate : MOSShiftRotate {
   dag InOperandList = (ins AImag8:$src, Cc:$carryin);
   let Constraints = "$dst = $src, $carryout = $carryin";
+  let Size = 1;
 }
 
 class MOSShiftRotateRMW : MOSLogicalInstr {
@@ -230,15 +258,19 @@ def LSR : MOSShift;
 
 def ASLAbs : MOSShiftRMW, PseudoInstExpansion<(ASL_ZeroPage addr8:$addr)> {
   dag InOperandList = (ins addr16:$addr);
+  let Size = 3;
 }
 def ASLIdx : MOSShiftRMW {
   dag InOperandList = (ins addr16:$addr, Xc:$idx);
+  let Size = 3;
 }
 def LSRAbs : MOSShiftRMW, PseudoInstExpansion<(LSR_ZeroPage addr8:$addr)> {
   dag InOperandList = (ins addr16:$addr);
+  let Size = 3;
 }
 def LSRIdx : MOSShiftRMW {
   dag InOperandList = (ins addr16:$addr, Xc:$idx);
+  let Size = 3;
 }
 
 def ROL : MOSRotate;
@@ -246,15 +278,19 @@ def ROR : MOSRotate;
 
 def ROLAbs : MOSRotateRMW, PseudoInstExpansion<(ROL_ZeroPage addr8:$addr)> {
   dag InOperandList = (ins addr16:$addr, Cc:$carryin);
+  let Size = 3;
 }
 def ROLIdx : MOSRotateRMW {
   dag InOperandList = (ins addr16:$addr, Xc:$idx, Cc:$carryin);
+  let Size = 3;
 }
 def RORAbs : MOSRotateRMW, PseudoInstExpansion<(ROR_ZeroPage addr8:$addr)> {
   dag InOperandList = (ins addr16:$addr, Cc:$carryin);
+  let Size = 3;
 }
 def RORIdx : MOSRotateRMW {
   dag InOperandList = (ins addr16:$addr, Xc:$idx, Cc:$carryin);
+  let Size = 3;
 }
 
 //===---------------------------------------------------------------------===//
@@ -267,6 +303,7 @@ def BITAbs : MOSLogicalInstr, PseudoInstExpansion<(BIT_ZeroPage addr8:$r)> {
   dag OutOperandList = (outs Vc:$v);
   dag InOperandList = (ins Ac:$l, addr16:$r);
   let mayLoad = true;
+  let Size = 3;
 }
 
 def BITImmHUC6280 : MOSLogicalInstr, PseudoInstExpansion<(BIT_Immediate imm8:$r)> {
@@ -274,6 +311,7 @@ def BITImmHUC6280 : MOSLogicalInstr, PseudoInstExpansion<(BIT_Immediate imm8:$r)
 
   dag OutOperandList = (outs Vc:$v);
   dag InOperandList = (ins Ac:$l, imm8:$r);
+  let Size = 2;
 }
 
 //===---------------------------------------------------------------------===//
@@ -288,6 +326,7 @@ class MOSBranch : MOSLogicalInstr {
 // Covers all branch instructions. Branches to $tgt if $flag = $val.
 def BR : MOSBranch {
   dag InOperandList = (ins label:$tgt, Flag:$flag, i1imm:$val);
+  let Size = 2;
 }
 
 class MOSUnconditionalBranch : MOSBranch {
@@ -299,28 +338,33 @@ def BRA : MOSUnconditionalBranch {
 
   let InOperandList = (ins label:$tgt);
   let Pattern = [(br bb:$tgt)];
+  let Size = 2;
 }
 
 def JMP : MOSUnconditionalBranch, PseudoInstExpansion<(JMP_Absolute addr16:$tgt)> {
   let InOperandList = (ins label:$tgt);
   let Pattern = [(br bb:$tgt)];
+  let Size = 3;
 }
 
 def JMPIndir : MOSUnconditionalBranch, PseudoInstExpansion<(JMP_Indirect16 addr16:$tgt)> {
   let InOperandList = (ins Imag16:$tgt);
   let isIndirectBranch = true;
+  let Size = 3;
 }
 
 def JMPIdxIndir : MOSUnconditionalBranch, PseudoInstExpansion<(JMP_IndexedIndirect addr16:$tgt)> {
   let Predicates = [HasJMPIdxIndir];
   let InOperandList = (ins addr16:$tgt, Xc:$idx);
   let isIndirectBranch = true;
+  let Size = 3;
 }
 
 def JSR : MOSLogicalInstr, PseudoInstExpansion<(JSR_Absolute addr16:$tgt)> {
   dag InOperandList = (ins label:$tgt);
 
   let isCall = true;
+  let Size = 3;
 }
 
 def TailJMP : MOSLogicalInstr, PseudoInstExpansion<(JMP_Absolute addr16:$tgt)> {
@@ -330,12 +374,14 @@ def TailJMP : MOSLogicalInstr, PseudoInstExpansion<(JMP_Absolute addr16:$tgt)> {
   let isTerminator = true;
   let isCall = true;
   let isReturn = true;
+  let Size = 3;
 }
 
 class MOSReturn<Instruction Opcode> : MOSLogicalInstr, PseudoInstExpansion<(Opcode)> {
   let isBarrier = true;
   let isReturn = true;
   let isTerminator = true;
+  let Size = 1;
 }
 
 def RTS : MOSReturn<RTS_Implied>;
@@ -355,18 +401,24 @@ class MOSImmediateLoad<RegisterClass dst, Operand val> : MOSLogicalInstr {
 
 def CLV : MOSImmediateLoad<Vc, i1imm>, PseudoInstExpansion<(CLV_Implied)> {
   dag InOperandList = (ins);
+  let Size = 1;
 }
 
 // CLC, SEC
-def LDCImm : MOSImmediateLoad<Cc, i1imm>;
+def LDCImm : MOSImmediateLoad<Cc, i1imm> {
+  let Size = 1;
+}
 
 // LDA imm, LDX imm, LDY imm
-def LDImm : MOSImmediateLoad<GPR, imm8>;
+def LDImm : MOSImmediateLoad<GPR, imm8> {
+  let Size = 2;
+}
 
 // CLA, CLX, CLY
 let Predicates = [HasHUC6280] in {
   def CL : MOSImmediateLoad<GPR, imm8> {
     dag InOperandList = (ins);
+    let Size = 1;
   }
 }
 
@@ -379,19 +431,21 @@ class MOSCMP : MOSLogicalInstr {
   let isCompare = true;
 }
 
-def CMPImm : MOSCMP { dag InOperandList = (ins GPR:$l, imm8:$r); }
-def CMPImag8 : MOSCMP { dag InOperandList = (ins GPR:$l, Imag8:$r); }
+def CMPImm : MOSCMP { dag InOperandList = (ins GPR:$l, imm8:$r); let Size = 2; }
+def CMPImag8 : MOSCMP { dag InOperandList = (ins GPR:$l, Imag8:$r); let Size = 2; }
 
 let mayLoad = true in {
-  def CMPZpIdx : MOSCMP { dag InOperandList = (ins Ac:$l, addr8:$addr, Xc:$idx); }
-  def CMPAbs : MOSCMP { dag InOperandList = (ins GPR:$l, addr16:$addr); }
-  def CMPAbsIdx : MOSCMP { dag InOperandList = (ins Ac:$l, addr16:$addr, XY:$idx); }
+  def CMPZpIdx : MOSCMP { dag InOperandList = (ins Ac:$l, addr8:$addr, Xc:$idx); let Size = 2; }
+  def CMPAbs : MOSCMP { dag InOperandList = (ins GPR:$l, addr16:$addr); let Size = 3; }
+  def CMPAbsIdx : MOSCMP { dag InOperandList = (ins Ac:$l, addr16:$addr, XY:$idx); let Size = 3; }
   def CMPIndir : MOSCMP, PseudoInstExpansion<(CMP_Indirect addr8:$addr)> {
     let Predicates = [Has65C02];
     dag InOperandList = (ins Ac:$l, Imag16:$addr);
+    let Size = 2;
   }
   def CMPIndirIdx : MOSCMP, PseudoInstExpansion<(CMP_IndirectIndexed addr8:$addr)> {
     dag InOperandList = (ins Ac:$l, Imag16:$addr, Yc:$idx);
+    let Size = 2;
   }
 }
 
@@ -404,14 +458,17 @@ multiclass MOSIncDec {
     dag OutOperandList = (outs Anyi8:$dst);
     dag InOperandList = (ins Anyi8:$src);
     let Constraints = "$src = $dst";
+    let Size = 1;
   }
 
   let mayLoad = true, mayStore = true in {
     def Abs : MOSLogicalInstr, PseudoInstExpansion<(!cast<Instruction>(NAME # _ZeroPage) addr8:$addr)> {
       dag InOperandList = (ins addr16:$addr);
+      let Size = 3;
     }
     def Idx : MOSLogicalInstr {
       dag InOperandList = (ins addr16:$addr, Xc:$idx);
+      let Size = 3;
     }
   }
 }
@@ -420,11 +477,13 @@ let mayLoad = true, mayStore = true in {
   def DCPImag8 : MOSLogicalInstr, PseudoInstExpansion<(!cast<Instruction>(DCP_ZeroPage) addr8:$dst)> {
     dag OutOperandList = (outs Cc:$carry);
     dag InOperandList = (ins Ac:$value, Imag8:$dst);
+    let Size = 2;
   }
 
   def DCPAbs : MOSLogicalInstr, PseudoInstExpansion<(!cast<Instruction>(DCP_ZeroPage) addr8:$addr)> {
     dag OutOperandList = (outs Cc:$carry);
     dag InOperandList = (ins Ac:$value, addr16:$addr);
+    let Size = 3;
   }
 }
 
@@ -449,23 +508,24 @@ class MOSTransfer<RegisterClass dst, RegisterClass src> : MOSLogicalInstr {
 }
 
 // LDA zp, LDX zp, LDY zp
-def LDImag8 : MOSTransfer<GPR, Imag8>;
+def LDImag8 : MOSTransfer<GPR, Imag8> { let Size = 2; }
 // STA zp, STX zp, STY zp
-def STImag8 : MOSTransfer<Imag8, GPR>;
+def STImag8 : MOSTransfer<Imag8, GPR> { let Size = 2; }
 // MOV zp, zp
 def MOVImag8 : MOSTransfer<Imag8, Imag8>,
     PseudoInstExpansion<(SPC700_MOV_ZeroPageZeroPage addr8:$dst, addr8at2:$src)> {
   let Predicates = [HasSPC700];
+  let Size = 3;
 }
 
 // TAX, TAY
-def TA : MOSTransfer<XY, Ac>;
+def TA : MOSTransfer<XY, Ac> { let Size = 1; }
 // TXA, TYA
-def T_A : MOSTransfer<Ac, XY>;
+def T_A : MOSTransfer<Ac, XY> { let Size = 1; }
 
 let Predicates = [HasW65816Or65EL02] in {
 // TXY, TYX
-def TX : MOSTransfer<XY, XY>;
+def TX : MOSTransfer<XY, XY> { let Size = 1; }
 }
 
 let Predicates = [HasHUC6280] in {
@@ -476,6 +536,7 @@ def SWAP : MOSLogicalInstr {
   let Constraints = "$src1 = $dst1, $src2 = $dst2";
 
   let isAsCheapAsAMove = true;
+  let Size = 1;
 }
 }
 
@@ -488,6 +549,7 @@ def PH : MOSLogicalInstr {
   dag InOperandList = (ins AXYP:$src);
 
   let mayStore = true;
+  let Size = 1;
 }
 
 // PLA, PLX, PLY, PLP
@@ -495,6 +557,7 @@ def PL : MOSLogicalInstr {
   dag OutOperandList = (outs AXYP:$dst);
 
   let mayLoad = true;
+  let Size = 1;
 }
 
 //===---------------------------------------------------------------------===//
@@ -509,6 +572,7 @@ class MOSLoad : MOSLogicalInstr {
 def LDAbs : MOSLoad {
   dag OutOperandList = (outs GPR:$dst);
   dag InOperandList = (ins addr16:$src);
+  let Size = 3;
 }
 
 class MOSLoadIndexed<RegisterClass dst, RegisterClass idx> : MOSLoad {
@@ -516,25 +580,27 @@ class MOSLoadIndexed<RegisterClass dst, RegisterClass idx> : MOSLoad {
   dag InOperandList = (ins addr16:$addr, idx:$idx);
 }
 // LDA zp,x
-def LDAZpIdx : MOSLoadIndexed<Ac, Xc>;
+def LDAZpIdx : MOSLoadIndexed<Ac, Xc> { let Size = 2; }
 // LDA abs,x; LDA abs,y
-def LDAAbsIdx : MOSLoadIndexed<Ac, XY>;
+def LDAAbsIdx : MOSLoadIndexed<Ac, XY> { let Size = 3; }
 // LDX abs,y
-def LDXIdx : MOSLoadIndexed<Xc, Yc>;
+def LDXIdx : MOSLoadIndexed<Xc, Yc> { let Size = 3; }
 // LDY abs,x
-def LDYIdx : MOSLoadIndexed<Yc, Xc>;
+def LDYIdx : MOSLoadIndexed<Yc, Xc> { let Size = 3; }
 
 // LDA (zp)
 def LDIndir : MOSLoad, PseudoInstExpansion<(LDA_Indirect addr8:$addr)> {
   let Predicates = [Has65C02];
   dag OutOperandList = (outs Ac:$dst);
   dag InOperandList = (ins Imag16:$addr);
+  let Size = 2;
 }
 
 // LDA (zp),y
 def LDIndirIdx : MOSLoad, PseudoInstExpansion<(LDA_IndirectIndexed addr8:$addr)> {
   dag OutOperandList = (outs Ac:$dst);
   dag InOperandList = (ins Imag16:$addr, Yc:$offset);
+  let Size = 2;
 }
 
 class MOSStore : MOSLogicalInstr {
@@ -543,39 +609,47 @@ class MOSStore : MOSLogicalInstr {
 // STA zp,x
 def STZpIdx : MOSStore {
   dag InOperandList = (ins Ac:$src, addr8:$addr, Xc:$idx);
+  let Size = 2;
 }
 // STA abs, STX abs
 def STAbs : MOSStore {
   dag InOperandList = (ins GPR:$src, addr16:$dst);
+  let Size = 3;
 }
 // STA abs,x; STA abs,y
 def STAbsIdx : MOSStore {
   dag InOperandList = (ins Ac:$src, addr16:$addr, XY:$idx);
+  let Size = 3;
 }
 
 // STA (zp)
 def STIndir : MOSStore, PseudoInstExpansion<(STA_Indirect addr8:$addr)> {
   let Predicates = [Has65C02];
   dag InOperandList = (ins Ac:$src, Imag16:$addr);
+  let Size = 2;
 }
 
 // STA (zp),y
 def STIndirIdx : MOSStore, PseudoInstExpansion<(STA_IndirectIndexed addr8:$addr)> {
   dag InOperandList = (ins Ac:$src, Imag16:$addr, Yc:$offset);
+  let Size = 2;
 }
 
 let Predicates = [Has65C02] in {
   // STZ abs
   def STZAbs : MOSStore, PseudoInstExpansion<(STZ_ZeroPage addr8:$addr)> {
     dag InOperandList = (ins addr16:$addr);
+    let Size = 3;
   }
   // STZ abs,x
   def STZIdx : MOSStore {
     dag InOperandList = (ins addr16:$addr, Xc:$idx);
+    let Size = 3;
   }
   // STZ zp
   def STZImag8 : MOSStore, PseudoInstExpansion<(STZ_ZeroPage addr8:$addr)> {
     dag OutOperandList = (outs Imag8:$addr);
+    let Size = 2;
   }
 }
 
@@ -591,6 +665,7 @@ let Predicates = [HasHUC6280] in {
 
     let mayLoad = true;
     let mayStore = true;
+    let Size = 7;
   }
 }
 
