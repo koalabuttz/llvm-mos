@@ -19,6 +19,7 @@
 
 namespace llvm {
 
+void initializeMOSBranchContractionPass(PassRegistry &);
 void initializeMOSCombinerPass(PassRegistry &);
 void initializeMOSCopyOptPass(PassRegistry &);
 void initializeMOSIndexIVPass(PassRegistry &);

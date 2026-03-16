@@ -34,6 +34,7 @@
 
 #include "MCTargetDesc/MOSMCTargetDesc.h"
 #include "MOS.h"
+#include "MOSBranchContraction.h"
 #include "MOSCombiner.h"
 #include "MOSCopyOpt.h"
 #include "MOSIndexIV.h"
@@ -217,6 +218,7 @@ public:
   void addPrePEI() override;
   void addPreSched2() override;
   void addPreEmitPass() override;
+  void addPreEmitPass2() override;
 
   std::unique_ptr<CSEConfigBase> getCSEConfig() const override;
 };
@@ -323,6 +325,14 @@ void MOSPassConfig::addPreSched2() {
 }
 
 void MOSPassConfig::addPreEmitPass() { addPass(&BranchRelaxationPassID); }
+
+void MOSPassConfig::addPreEmitPass2() {
+  // Run branch contraction after the MachineOutliner (which runs between
+  // addPreEmitPass and addPreEmitPass2). The outliner shrinks functions by
+  // extracting common sequences, which can bring previously out-of-range
+  // JMP targets within conditional branch range.
+  addPass(createMOSBranchContractionPass());
+}
 
 namespace {
 
