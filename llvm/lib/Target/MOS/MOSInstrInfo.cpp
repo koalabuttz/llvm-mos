@@ -38,6 +38,7 @@
 #include "llvm/MC/MCAsmInfo.h"
 #include "llvm/Support/Compiler.h"
 #include "llvm/Support/ErrorHandling.h"
+#include "llvm/CodeGen/MachineOutliner.h"
 #include "llvm/Target/TargetMachine.h"
 
 using namespace llvm;
@@ -1382,4 +1383,113 @@ MOSInstrInfo::getSerializableDirectMachineOperandTargetFlags() const {
       {MOS::MO_HI_JT, "hi-jt"},
       {MOS::MO_ZEROPAGE, "zeropage"}};
   return Flags;
+}
+
+//===----------------------------------------------------------------------===//
+// MachineOutliner support
+//===----------------------------------------------------------------------===//
+
+// Enum values indicating how an outlined call should be constructed.
+enum MachineOutlinerConstructionID {
+  MachineOutlinerDefault,
+  MachineOutlinerTailCall,
+};
+
+bool MOSInstrInfo::isFunctionSafeToOutlineFrom(
+    MachineFunction &MF, bool OutlineFromLinkOnceODRs) const {
+  const Function &F = MF.getFunction();
+
+  // Can F be deduplicated by the linker? If it can, don't outline from it.
+  if (!OutlineFromLinkOnceODRs && F.hasLinkOnceODRLinkage())
+    return false;
+
+  // Don't outline from functions with section markings; the program could
+  // expect that all the code is in the named section.
+  if (F.hasSection())
+    return false;
+
+  return true;
+}
+
+bool MOSInstrInfo::shouldOutlineFromFunctionByDefault(
+    MachineFunction &MF) const {
+  return MF.getFunction().hasMinSize();
+}
+
+std::optional<std::unique_ptr<outliner::OutlinedFunction>>
+MOSInstrInfo::getOutliningCandidateInfo(
+    const MachineModuleInfo &MMI,
+    std::vector<outliner::Candidate> &RepeatedSequenceLocs,
+    unsigned MinRepeats) const {
+
+  if (RepeatedSequenceLocs.size() < MinRepeats)
+    return std::nullopt;
+
+  // Each RepeatedSequenceLoc is identical, so use the first one.
+  outliner::Candidate &Candidate = RepeatedSequenceLocs[0];
+
+  unsigned SequenceSize = 0;
+  for (auto &MI : Candidate)
+    SequenceSize += getInstSizeInBytes(MI);
+
+  unsigned CallOverhead = 0, FrameOverhead = 0;
+  unsigned MOCI = MachineOutlinerDefault;
+
+  if (Candidate.back().isReturn()) {
+    // Tail call: replace the sequence with JMP, no RTS needed since the
+    // sequence already ends with one.
+    MOCI = MachineOutlinerTailCall;
+    CallOverhead = 3; // JMP abs = 3 bytes
+    FrameOverhead = 0;
+  } else {
+    // Default: replace each occurrence with JSR, add RTS to the outlined body.
+    MOCI = MachineOutlinerDefault;
+    CallOverhead = 3; // JSR abs = 3 bytes
+    FrameOverhead = 1; // RTS = 1 byte
+  }
+
+  for (auto &C : RepeatedSequenceLocs)
+    C.setCallInfo(MOCI, CallOverhead);
+
+  return std::make_unique<outliner::OutlinedFunction>(
+      RepeatedSequenceLocs, SequenceSize, FrameOverhead, MOCI);
+}
+
+outliner::InstrType
+MOSInstrInfo::getOutliningTypeImpl(const MachineModuleInfo &MMI,
+                                   MachineBasicBlock::iterator &MBBI,
+                                   unsigned Flags) const {
+  MachineInstr &MI = *MBBI;
+
+  // Don't outline CFI instructions.
+  if (MI.isCFIInstruction())
+    return outliner::InstrType::Illegal;
+
+  return outliner::InstrType::Legal;
+}
+
+void MOSInstrInfo::buildOutlinedFrame(
+    MachineBasicBlock &MBB, MachineFunction &MF,
+    const outliner::OutlinedFunction &OF) const {
+  // Tail call: the sequence already ends with RTS, nothing to add.
+  if (OF.FrameConstructionID == MachineOutlinerTailCall)
+    return;
+
+  // Default: append RTS to the outlined function body.
+  MBB.insert(MBB.end(), BuildMI(MF, DebugLoc(), get(MOS::RTS)));
+}
+
+MachineBasicBlock::iterator MOSInstrInfo::insertOutlinedCall(
+    Module &M, MachineBasicBlock &MBB, MachineBasicBlock::iterator &It,
+    MachineFunction &MF, outliner::Candidate &C) const {
+
+  if (C.CallConstructionID == MachineOutlinerTailCall) {
+    It = MBB.insert(It, BuildMI(MF, DebugLoc(), get(MOS::TailJMP))
+                            .addGlobalAddress(M.getNamedValue(MF.getName())));
+    return It;
+  }
+
+  It = MBB.insert(It, BuildMI(MF, DebugLoc(), get(MOS::JSR))
+                          .addGlobalAddress(M.getNamedValue(MF.getName())));
+  return It;
 }
