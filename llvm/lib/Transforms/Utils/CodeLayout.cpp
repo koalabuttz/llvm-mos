@@ -90,11 +90,11 @@ static cl::opt<double> FallthroughWeightUncond(
     "ext-tsp-fallthrough-weight-uncond", cl::ReallyHidden, cl::init(1.05),
     cl::desc("The weight of unconditional fallthrough jumps for ExtTSP value"));
 
-static cl::opt<unsigned> ForwardDistance(
+cl::opt<unsigned> ForwardDistance(
     "ext-tsp-forward-distance", cl::ReallyHidden, cl::init(1024),
     cl::desc("The maximum distance (in bytes) of a forward jump for ExtTSP"));
 
-static cl::opt<unsigned> BackwardDistance(
+cl::opt<unsigned> BackwardDistance(
     "ext-tsp-backward-distance", cl::ReallyHidden, cl::init(640),
     cl::desc("The maximum distance (in bytes) of a backward jump for ExtTSP"));
 

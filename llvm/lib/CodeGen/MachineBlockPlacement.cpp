@@ -226,7 +226,7 @@ static cl::opt<unsigned> ExtTspBlockPlacementMaxBlocks(
     cl::init(UINT_MAX), cl::Hidden);
 
 // Apply the ext-tsp algorithm minimizing the size of a binary.
-static cl::opt<bool>
+cl::opt<bool>
     ApplyExtTspForSize("apply-ext-tsp-for-size", cl::init(false), cl::Hidden,
                        cl::desc("Use ext-tsp for size-aware block placement."));
 
@@ -3699,16 +3699,18 @@ void MachineBlockPlacement::applyExtTsp(bool OptForSize) {
     // Getting the block frequency.
     BlockFrequency BlockFreq = MBFI->getBlockFreq(&MBB);
     BlockCounts[BlockIndex[&MBB]] = OptForSize ? 1 : BlockFreq.getFrequency();
-    // Getting the block size:
-    // - approximate the size of an instruction by 4 bytes, and
-    // - ignore debug instructions.
-    // Note: getting the exact size of each block is target-dependent and can be
-    // done by extending the interface of MCCodeEmitter. Experimentally we do
-    // not see a perf improvement with the exact block sizes.
-    auto NonDbgInsts =
-        instructionsWithoutDebug(MBB.instr_begin(), MBB.instr_end());
-    size_t NumInsts = std::distance(NonDbgInsts.begin(), NonDbgInsts.end());
-    BlockSizes[BlockIndex[&MBB]] = 4 * NumInsts;
+    // Getting the block size by summing instruction sizes when available;
+    // otherwise, approximate each non-debug instruction as 4 bytes.
+    size_t Size = 0;
+    for (const MachineInstr &MI : MBB)
+      if (!MI.isDebugInstr())
+        Size += TII->getInstSizeInBytes(MI);
+    if (Size == 0) {
+      auto NonDbgInsts =
+          instructionsWithoutDebug(MBB.instr_begin(), MBB.instr_end());
+      Size = 4 * std::distance(NonDbgInsts.begin(), NonDbgInsts.end());
+    }
+    BlockSizes[BlockIndex[&MBB]] = Size;
 
     // Getting jump frequencies.
     if (OptForSize) {
