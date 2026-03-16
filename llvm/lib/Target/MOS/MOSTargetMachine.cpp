@@ -28,6 +28,7 @@
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Support/CodeGen.h"
+#include "llvm/Support/CommandLine.h"
 #include "llvm/Transforms/InstCombine/InstCombine.h"
 #include "llvm/Transforms/Scalar/IndVarSimplify.h"
 #include "llvm/Transforms/Utils.h"
@@ -52,6 +53,12 @@
 #include "MOSZeroPageAlloc.h"
 
 using namespace llvm;
+
+// ExtTSP block placement options (defined in MachineBlockPlacement.cpp and
+// CodeLayout.cpp) — exposed so we can set MOS-appropriate defaults.
+extern cl::opt<bool> ApplyExtTspForSize;
+extern cl::opt<unsigned> ForwardDistance;
+extern cl::opt<unsigned> BackwardDistance;
 
 extern "C" LLVM_EXTERNAL_VISIBILITY void LLVMInitializeMOSTarget() {
   // Register the target.
@@ -216,6 +223,7 @@ public:
   void addMachineLateOptimization() override;
   void addPrePEI() override;
   void addPreSched2() override;
+  void addBlockPlacement() override;
   void addPreEmitPass() override;
 
   std::unique_ptr<CSEConfigBase> getCSEConfig() const override;
@@ -320,6 +328,23 @@ void MOSPassConfig::addPreSched2() {
   addPass(createMOSLateOptimizationPass());
   if (getOptLevel() != CodeGenOptLevel::None)
     addPass(createMOSStaticStackAllocPass());
+}
+
+void MOSPassConfig::addBlockPlacement() {
+  // Enable ExtTSP-based block placement for size optimization on MOS.
+  // The 6502 has a ±127-byte conditional branch range; blocks placed beyond
+  // this require a costly Bxx .+3 / JMP relaxation (5 bytes instead of 2).
+  // ExtTSP with accurate distance thresholds keeps more branches in range.
+  if (getOptLevel() != CodeGenOptLevel::None) {
+    // Only override if the user hasn't explicitly set these flags.
+    if (ApplyExtTspForSize.getNumOccurrences() == 0)
+      ApplyExtTspForSize = true;
+    if (ForwardDistance.getNumOccurrences() == 0)
+      ForwardDistance = 127;
+    if (BackwardDistance.getNumOccurrences() == 0)
+      BackwardDistance = 128;
+  }
+  TargetPassConfig::addBlockPlacement();
 }
 
 void MOSPassConfig::addPreEmitPass() { addPass(&BranchRelaxationPassID); }

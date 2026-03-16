@@ -104,8 +104,19 @@ define void @char_stats() local_unnamed_addr #0 {
 ; CMOS-NEXT:    ; =>This Inner Loop Header: Depth=1
 ; CMOS-NEXT:    jsr next_char
 ; CMOS-NEXT:    tax
-; CMOS-NEXT:    beq .LBB0_5
-; CMOS-NEXT:  ; %bb.2: ; %while.body
+; CMOS-NEXT:    bne .LBB0_3
+; CMOS-NEXT:  ; %bb.2: ; %while.end
+; CMOS-NEXT:    ldx __rc20
+; CMOS-NEXT:    stx __rc2
+; CMOS-NEXT:    ldx __rc21
+; CMOS-NEXT:    stx __rc3
+; CMOS-NEXT:    jsr report_counts
+; CMOS-NEXT:    plx
+; CMOS-NEXT:    stx __rc21
+; CMOS-NEXT:    plx
+; CMOS-NEXT:    stx __rc20
+; CMOS-NEXT:    rts
+; CMOS-NEXT:  .LBB0_3: ; %while.body
 ; CMOS-NEXT:    ; in Loop: Header=BB0_1 Depth=1
 ; CMOS-NEXT:    asl
 ; CMOS-NEXT:    sta __rc2
@@ -126,27 +137,16 @@ define void @char_stats() local_unnamed_addr #0 {
 ; CMOS-NEXT:    tax
 ; CMOS-NEXT:    lda __rc4
 ; CMOS-NEXT:    inc
-; CMOS-NEXT:    bne .LBB0_4
-; CMOS-NEXT:  ; %bb.3: ; %while.body
+; CMOS-NEXT:    bne .LBB0_5
+; CMOS-NEXT:  ; %bb.4: ; %while.body
 ; CMOS-NEXT:    ; in Loop: Header=BB0_1 Depth=1
 ; CMOS-NEXT:    inx
-; CMOS-NEXT:  .LBB0_4: ; %while.body
+; CMOS-NEXT:  .LBB0_5: ; %while.body
 ; CMOS-NEXT:    ; in Loop: Header=BB0_1 Depth=1
 ; CMOS-NEXT:    sta (__rc2)
 ; CMOS-NEXT:    txa
 ; CMOS-NEXT:    sta (__rc2),y
 ; CMOS-NEXT:    bra .LBB0_1
-; CMOS-NEXT:  .LBB0_5: ; %while.end
-; CMOS-NEXT:    ldx __rc20
-; CMOS-NEXT:    stx __rc2
-; CMOS-NEXT:    ldx __rc21
-; CMOS-NEXT:    stx __rc3
-; CMOS-NEXT:    jsr report_counts
-; CMOS-NEXT:    plx
-; CMOS-NEXT:    stx __rc21
-; CMOS-NEXT:    plx
-; CMOS-NEXT:    stx __rc20
-; CMOS-NEXT:    rts
 entry:
   %counts = alloca [256 x i16], align 1
   %0 = bitcast [256 x i16]* %counts to i8*

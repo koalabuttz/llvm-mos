@@ -45,11 +45,13 @@ define fastcc void @_ZN9crabquest15write_nametable17h6fe548716a276623E() unnamed
 ; CHECK-NEXT:    ; in Loop: Header=BB0_1 Depth=1
 ; CHECK-NEXT:    lda __rc4
 ; CHECK-NEXT:    bne .LBB0_1
-; CHECK-NEXT:  ; %bb.6: ; %bb6
+; CHECK-NEXT:    jmp .LBB0_6
+; CHECK-NEXT:  .LBB0_6: ; %bb6
 ; CHECK-NEXT:    ; in Loop: Header=BB0_1 Depth=1
 ; CHECK-NEXT:    txa
 ; CHECK-NEXT:    bne .LBB0_1
-; CHECK-NEXT:  ; %bb.7: ; %bb8
+; CHECK-NEXT:    jmp .LBB0_7
+; CHECK-NEXT:  .LBB0_7: ; %bb8
 ; CHECK-NEXT:    rts
 start:
   store volatile i8 32, ptr inttoptr (i16 8198 to ptr), align 2
