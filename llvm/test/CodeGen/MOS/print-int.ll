@@ -10,9 +10,8 @@ define void @print_int(i8 zeroext %x) local_unnamed_addr #0 {
 ; NMOS-LABEL: print_int:
 ; NMOS:       ; %bb.0: ; %entry
 ; NMOS-NEXT:    cmp #10
-; NMOS-NEXT:    bcs .LBB0_1
-; NMOS-NEXT:    jmp .LBB0_2
-; NMOS-NEXT:  .LBB0_1: ; %if.end.preheader
+; NMOS-NEXT:    bcc .LBB0_2
+; NMOS-NEXT:  ; %bb.1: ; %if.end.preheader
 ; NMOS-NEXT:    sta __rc16
 ; NMOS-NEXT:    clc
 ; NMOS-NEXT:    lda __rc0
@@ -67,10 +66,8 @@ define void @print_int(i8 zeroext %x) local_unnamed_addr #0 {
 ; CMOS-LABEL: print_int:
 ; CMOS:       ; %bb.0: ; %entry
 ; CMOS-NEXT:    cmp #10
-; CMOS-NEXT:    bcs .LBB0_1
-; CMOS-NEXT:  ; %bb.3: ; %entry
-; CMOS-NEXT:    jmp .LBB0_2
-; CMOS-NEXT:  .LBB0_1: ; %if.end.preheader
+; CMOS-NEXT:    bcc .LBB0_2
+; CMOS-NEXT:  ; %bb.1: ; %if.end.preheader
 ; CMOS-NEXT:    pha
 ; CMOS-NEXT:    clc
 ; CMOS-NEXT:    lda __rc0

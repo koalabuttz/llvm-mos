@@ -56,6 +56,27 @@ body: |
   ; 65C02-NEXT:   $a = LDImm 0
   ; 65C02-NEXT:   $a = LDImm 0
   ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
+  ; 65C02-NEXT:   $a = LDImm 0
   ; 65C02-NEXT:   BRA %bb.1
   ; 65C02-NEXT: {{  $}}
   ; 65C02-NEXT: bb.2:
@@ -70,6 +91,7 @@ body: |
   ; 65C02-NEXT: {{  $}}
   ; 65C02-NEXT: bb.3:
   ; 65C02-NEXT:   RTS
+  ;
   ; 65DTV02-LABEL: name: far_branch
   ; 65DTV02: bb.0.entry:
   ; 65DTV02-NEXT:   successors: %bb.1(0x80000000)
@@ -79,6 +101,27 @@ body: |
   ; 65DTV02-NEXT: bb.1:
   ; 65DTV02-NEXT:   successors: %bb.1(0x80000000)
   ; 65DTV02-NEXT: {{  $}}
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
+  ; 65DTV02-NEXT:   $a = LDImm 0
   ; 65DTV02-NEXT:   $a = LDImm 0
   ; 65DTV02-NEXT:   $a = LDImm 0
   ; 65DTV02-NEXT:   $a = LDImm 0
@@ -181,12 +224,33 @@ body: |
     $a = LDImm 0
     $a = LDImm 0
     $a = LDImm 0
-    ; This BRA is kept
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    ; This BRA is kept (63 LDImm × 2 + BRA 2 = distance 128, just in range)
     BRA %bb.1
 
   bb.2:
     $a = LDImm 0
-    ; This BRA is relaxed to JMP
+    ; This BRA is relaxed to JMP (distance 132, out of range)
     BRA %bb.1
 
   bb.3:

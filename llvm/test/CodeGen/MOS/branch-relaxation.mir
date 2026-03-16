@@ -5,63 +5,111 @@ name: far_branch
 body: |
   ; CHECK-LABEL: name: far_branch
   ; CHECK: bb.0.entry:
-  ; CHECK:   successors: %bb.1(0x80000000)
-  ; CHECK:   JMP %bb.1
-  ; CHECK: bb.1:
-  ; CHECK:   successors: %bb.1(0x40000000), %bb.2(0x40000000)
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   $a = LDImm 0
-  ; CHECK:   BR %bb.2, $c, 1
-  ; CHECK:   JMP %bb.1
-  ; CHECK: bb.2:
-  ; CHECK:   RTS
+  ; CHECK-NEXT:   successors: %bb.1(0x80000000)
+  ; CHECK-NEXT:   liveins: $c
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   JMP %bb.1
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.1:
+  ; CHECK-NEXT:   successors: %bb.1(0x40000000), %bb.2(0x40000000)
+  ; CHECK-NEXT:   liveins: $c
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   $a = LDImm 0
+  ; CHECK-NEXT:   BR %bb.2, $c, 1
+  ; CHECK-NEXT:   JMP %bb.1
+  ; CHECK-NEXT: {{  $}}
+  ; CHECK-NEXT: bb.2:
+  ; CHECK-NEXT:   RTS
   bb.0.entry:
     liveins: $c
     JMP %bb.1
 
   bb.1:
     liveins: $c
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
+    $a = LDImm 0
     $a = LDImm 0
     $a = LDImm 0
     $a = LDImm 0
