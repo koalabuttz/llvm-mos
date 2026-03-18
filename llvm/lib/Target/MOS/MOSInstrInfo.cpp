@@ -1465,6 +1465,20 @@ MOSInstrInfo::getOutliningTypeImpl(const MachineModuleInfo &MMI,
   if (MI.isCFIInstruction())
     return outliner::InstrType::Illegal;
 
+  // Don't outline instructions that modify the hardware stack. Outlined
+  // functions use JSR/RTS, which push/pop the return address on the same
+  // stack. If the outlined body contains push/pull instructions, the pushes
+  // land on top of the return address, causing RTS to pop the wrong value.
+  // At this stage, push/pull are pseudo opcodes (PH/PL); they get lowered
+  // to PHA/PLA/PHP/PLP/PHX/PLX/PHY/PLY during MCInstLowering.
+  switch (MI.getOpcode()) {
+  case MOS::PH:
+  case MOS::PL:
+    return outliner::InstrType::Illegal;
+  default:
+    break;
+  }
+
   return outliner::InstrType::Legal;
 }
 
